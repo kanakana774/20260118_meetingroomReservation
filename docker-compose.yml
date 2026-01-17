@@ -1,0 +1,16 @@
+services:
+  claude-agent:           # サービス名（docker-compose内での管理用の名前）
+    build: .              # 「同じフォルダにあるDockerfileを使って、イメージを作れ」という意味
+    container_name: claude-dev-container # 起動したコンテナに付ける名前（docker ps で見える名前）
+
+    volumes:              # 【重要】同期の設定
+      - .:/app            # 「今のフォルダ(.)」を「コンテナ内の/app」としてマウントせよ
+                          # これにより、AIが/app内で書いたコードが、即座にあなたのUbuntu上のフォルダにも現れます。
+
+    env_file:             # 【重要】秘密情報の読み込み
+      - .env              # .envファイルの中身（APIキーなど）をコンテナ内の「環境変数」として取り込む
+
+    tty: true             # 仮想的な端末（ターミナル）を割り当てる
+    stdin_open: true      # コンテナの標準入力を開きっぱなしにする
+                          # この2つをセットで書かないと、Claude Codeのような「対話型ツール」は
+                          # ユーザーが文字を打つことができず、即終了してしまいます。
