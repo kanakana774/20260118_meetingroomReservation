@@ -217,4 +217,51 @@ class MeetingRoomControllerIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
     }
+
+    @Test
+    void IDなしで会議室を作成できること() throws Exception {
+        String requestBody = """
+                {
+                    "name": "大会議室A",
+                    "capacity": 20,
+                    "location": "3F",
+                    "equipment": ["PROJECTOR", "WHITEBOARD"],
+                    "status": "AVAILABLE"
+                }
+                """;
+
+        mockMvc.perform(post("/api/meeting-rooms")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.name").value("大会議室A"))
+                .andExpect(jsonPath("$.capacity").value(20))
+                .andExpect(jsonPath("$.location").value("3F"))
+                .andExpect(jsonPath("$.equipment", hasSize(2)))
+                .andExpect(jsonPath("$.status").value("AVAILABLE"));
+    }
+
+    @Test
+    void IDがnullで会議室を作成できること() throws Exception {
+        String requestBody = """
+                {
+                    "id": null,
+                    "name": "会議室X",
+                    "capacity": 10,
+                    "location": "1F",
+                    "equipment": [],
+                    "status": "AVAILABLE"
+                }
+                """;
+
+        mockMvc.perform(post("/api/meeting-rooms")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.name").value("会議室X"));
+    }
 }

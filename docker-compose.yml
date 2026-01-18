@@ -1,16 +1,55 @@
 services:
-  claude-agent:           # サービス名（docker-compose内での管理用の名前）
-    build: .              # 「同じフォルダにあるDockerfileを使って、イメージを作れ」という意味
-    container_name: claude-dev-container # 起動したコンテナに付ける名前（docker ps で見える名前）
+  # ---------------------------------------------------------
+  # 【メイン】開発用ワークスペース (App + Claude Code)
+  # ---------------------------------------------------------
+  app:
+    build: .
+    user: "node"
+    container_name: claude-dev-app
+    volumes:
+      # 今の作業フォルダをコンテナ内の /app に同期。
+      # 手元でファイルを保存すると、コンテナの中にも即反映されます。
+      - .:/app
+    ports:
+      - "8080:8080"  # Spring Boot (Backend) 用
+      - "5173:5173"  # Vite / React (Frontend) 用
+    env_file:
+      - .env         # ANTHROPIC_API_KEYなどをここに書いておくと自動読み込みされます
+    tty: true        # Claude Codeとの対話(キー入力)を可能にするために必須
+    stdin_open: true # 同じく対話を可能にするために必須
+    depends_on:
+      - db           # DBコンテナが先に起動するように制御
 
-    volumes:              # 【重要】同期の設定
-      - .:/app            # 「今のフォルダ(.)」を「コンテナ内の/app」としてマウントせよ
-                          # これにより、AIが/app内で書いたコードが、即座にあなたのUbuntu上のフォルダにも現れます。
+  # ---------------------------------------------------------
+  # 【DB】PostgreSQL
+  # ---------------------------------------------------------
+  db:
+    image: postgres:16
+    container_name: claude-dev-db
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: myappdb
+    ports:
+      - "5432:5432"
+    volumes:
+      # コンテナを消してもデータが消えないように、Dockerが管理する領域に保存。
+      - postgres_data:/var/lib/postgresql/data
 
-    env_file:             # 【重要】秘密情報の読み込み
-      - .env              # .envファイルの中身（APIキーなど）をコンテナ内の「環境変数」として取り込む
+  # ---------------------------------------------------------
+  # 【管理画面】pgAdmin4 (ブラウザでDBが見れる)
+  # ---------------------------------------------------------
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: claude-dev-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "8082:80"  # ブラウザで http://localhost:8082 を開くとアクセス可能
+    depends_on:
+      - db
 
-    tty: true             # 仮想的な端末（ターミナル）を割り当てる
-    stdin_open: true      # コンテナの標準入力を開きっぱなしにする
-                          # この2つをセットで書かないと、Claude Codeのような「対話型ツール」は
-                          # ユーザーが文字を打つことができず、即終了してしまいます。
+# データの永続化のためのボリューム定義
+volumes:
+  postgres_data:

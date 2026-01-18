@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -36,8 +37,13 @@ public class CreateMeetingRoomUseCase {
      * @return 作成された会議室のレスポンス
      */
     public MeetingRoomResponse execute(MeetingRoomRequest request) {
+        // 0. Generate UUID if ID not provided
+        String roomId = (request.id() == null || request.id().isBlank())
+                ? UUID.randomUUID().toString()
+                : request.id();
+
         // 1. DTOをドメインモデルに変換
-        MeetingRoom meetingRoom = convertToMeetingRoom(request);
+        MeetingRoom meetingRoom = convertToMeetingRoom(request, roomId);
 
         // 2. 永続化
         MeetingRoom savedRoom = repository.save(meetingRoom);
@@ -48,19 +54,28 @@ public class CreateMeetingRoomUseCase {
 
     /**
      * リクエストDTOをドメインモデルに変換
+     *
+     * @param request リクエストDTO
+     * @param id 会議室ID（UUID生成済みまたは明示的に指定されたID）
+     * @return ドメインモデル
      */
-    private MeetingRoom convertToMeetingRoom(MeetingRoomRequest request) {
-        MeetingRoomId id = new MeetingRoomId(request.id());
+    private MeetingRoom convertToMeetingRoom(MeetingRoomRequest request, String id) {
+        MeetingRoomId meetingRoomId = new MeetingRoomId(id);
         MeetingRoomName name = new MeetingRoomName(request.name());
         Capacity capacity = new Capacity(request.capacity());
         Location location = new Location(request.location());
 
+        /**
+         * リクエストから受け取った機器の文字列セットをEquipment列挙型に変換します。
+         * リクエストに含まれる機器名の文字列ストリームをマッピングしてEquipment列挙型に変換し、
+         * 重複を排除するためSetコレクションに格納します。
+         */
         Set<Equipment> equipment = request.equipment().stream()
                 .map(Equipment::valueOf)
                 .collect(Collectors.toSet());
 
         ReservationStatus status = ReservationStatus.valueOf(request.status());
 
-        return new MeetingRoom(id, name, capacity, location, equipment, status);
+        return new MeetingRoom(meetingRoomId, name, capacity, location, equipment, status);
     }
 }

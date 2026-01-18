@@ -15,7 +15,7 @@ import java.util.Set;
  * 値オブジェクトではなくプリミティブ型と標準型を使用。
  */
 public record MeetingRoomRequest(
-        @NotBlank(message = "IDは必須です")
+        // Optional - backend generates UUID if null/blank
         String id,
 
         @NotBlank(message = "名前は必須です")

@@ -126,4 +126,71 @@ class CreateMeetingRoomUseCaseTest {
         assertThat(response.status()).isEqualTo("UNDER_MAINTENANCE");
         assertThat(response.canBeReserved()).isFalse();
     }
+
+    @Test
+    void IDがnullの場合はUUIDが自動生成される() {
+        // Given
+        MeetingRoomRequest request = new MeetingRoomRequest(
+                null,  // ID not provided
+                "会議室A",
+                10,
+                "3階",
+                Set.of("PROJECTOR"),
+                "AVAILABLE"
+        );
+
+        // When
+        MeetingRoomResponse response = useCase.execute(request);
+
+        // Then
+        assertThat(response.id()).isNotNull();
+        assertThat(response.id()).matches(
+                "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+        );
+        assertThat(response.name()).isEqualTo("会議室A");
+        assertThat(response.capacity()).isEqualTo(10);
+    }
+
+    @Test
+    void IDが空文字の場合はUUIDが自動生成される() {
+        // Given
+        MeetingRoomRequest request = new MeetingRoomRequest(
+                "",  // Blank ID
+                "会議室B",
+                10,
+                "3階",
+                Set.of(),
+                "AVAILABLE"
+        );
+
+        // When
+        MeetingRoomResponse response = useCase.execute(request);
+
+        // Then
+        assertThat(response.id()).isNotBlank();
+        assertThat(response.id()).matches(
+                "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+        );
+        assertThat(response.name()).isEqualTo("会議室B");
+    }
+
+    @Test
+    void IDが指定された場合はそのIDが使用される() {
+        // Given
+        MeetingRoomRequest request = new MeetingRoomRequest(
+                "CUSTOM-ID-001",  // Explicit ID
+                "会議室C",
+                10,
+                "3階",
+                Set.of(),
+                "AVAILABLE"
+        );
+
+        // When
+        MeetingRoomResponse response = useCase.execute(request);
+
+        // Then
+        assertThat(response.id()).isEqualTo("CUSTOM-ID-001");
+        assertThat(response.name()).isEqualTo("会議室C");
+    }
 }

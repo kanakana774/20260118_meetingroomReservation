@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -27,7 +28,9 @@ public class JpaMeetingRoomRepository implements MeetingRoomRepository {
     @Override
     public MeetingRoom save(MeetingRoom meetingRoom) {
         // 1. Domain → JPA変換
-        MeetingRoomJpaEntity entity = mapper.toJpaEntity(meetingRoom);
+        MeetingRoomJpaEntity entity = Objects.requireNonNull(
+                mapper.toJpaEntity(meetingRoom),
+                "Entity mapping failed: result is null");
 
         // 2. JPA保存
         MeetingRoomJpaEntity savedEntity = jpaRepository.save(entity);
